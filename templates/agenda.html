@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="pront-calendar-wrap">
+  <div id="calendar"></div>
+</div>
+
+<!-- Detalhe lateral do evento -->
+<div id="event-detail" class="pront-event-detail" style="display:none">
+  <div class="pront-event-detail-header">
+    <span id="ed-subject" class="pront-badge">—</span>
+    <button class="btn btn-icon ms-auto" onclick="document.getElementById('event-detail').style.display='none'">
+      <i class="bi bi-x-lg"></i>
+    </button>
+  </div>
+  <h6 id="ed-title" class="mt-2"></h6>
+  <div class="pront-label mt-1"><i class="bi bi-calendar3"></i> <span id="ed-date"></span></div>
+  <div class="pront-label mt-1"><i class="bi bi-person"></i> <span id="ed-responsible">—</span></div>
+  <div class="pront-label mt-1"><i class="bi bi-flag"></i> <span id="ed-status"></span></div>
+  <div id="ed-notes-wrap" class="mt-2" style="display:none">
+    <div class="pront-label"><i class="bi bi-journal-text"></i> Observações</div>
+    <div id="ed-notes" class="pront-notes mt-1"></div>
+  </div>
+  <div class="d-flex gap-2 mt-3">
+    <button class="btn pront-btn-primary btn-sm" id="ed-edit-btn">
+      <i class="bi bi-pencil"></i> Editar
+    </button>
+    <button class="btn btn-danger btn-sm" id="ed-del-btn">
+      <i class="bi bi-trash"></i> Excluir
+    </button>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.css"/>
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@fullcalendar/core@6.1.11/locales/pt-br.global.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const calEl = document.getElementById('calendar');
+  const calendar = new FullCalendar.Calendar(calEl, {
+    locale: 'pt-br',
+    initialView: 'dayGridMonth',
+    headerToolbar: {
+      left: 'prev,next today',
+      center: 'title',
+      right: 'dayGridMonth,timeGridWeek,listMonth'
+    },
+    events: function(info, success, failure) {
+      fetch(`/api/appointments?start=${info.startStr}&end=${info.endStr}`)
+        .then(r => r.json()).then(success).catch(failure);
+    },
+    eventClick: function(info) {
+      const p = info.event.extendedProps;
+      const el = document.getElementById('event-detail');
+      el.style.display = 'block';
+      document.getElementById('ed-title').textContent = info.event.title;
+      document.getElementById('ed-date').textContent =
+        (p.date || '').split('-').reverse().join('/') + (p.time ? ' ' + p.time : '');
+      document.getElementById('ed-responsible').textContent = p.responsible || '—';
+      document.getElementById('ed-status').textContent = statusLabel(p.status);
+
+      const subEl = document.getElementById('ed-subject');
+      subEl.textContent = p.subject_name || '—';
+      subEl.style.background = p.subject_color || '#6c757d';
+
+      const notesWrap = document.getElementById('ed-notes-wrap');
+      if (p.notes) {
+        notesWrap.style.display = 'block';
+        document.getElementById('ed-notes').textContent = p.notes;
+      } else {
+        notesWrap.style.display = 'none';
+      }
+
+      document.getElementById('ed-edit-btn').onclick = () => editItem(info.event.id);
+      document.getElementById('ed-del-btn').onclick = () => deleteItem(info.event.id, p.recurrence_id ? 1 : 0);
+    },
+    dateClick: function(info) {
+      openModal();
+      document.getElementById('modal-date').value = info.dateStr;
+    },
+    height: 'auto',
+  });
+  calendar.render();
+  window._calendar = calendar;
+});
+
+function statusLabel(s) {
+  return {pendente:'Pendente', em_andamento:'Em Andamento', concluido:'Concluído', cancelado:'Cancelado'}[s] || s;
+}
+</script>
+{% endblock %}

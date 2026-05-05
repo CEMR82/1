@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% block content %}
+
+<!-- Filtros -->
+<div class="pront-filters">
+  <form method="get" class="d-flex flex-wrap gap-2 align-items-end">
+    <div>
+      <label class="pront-label d-block">Assunto</label>
+      <select name="subject_id" class="form-select form-select-sm pront-input" onchange="this.form.submit()">
+        <option value="">Todos</option>
+        {% for s in subjects %}
+        <option value="{{ s.id }}" {% if subject_filter == s.id|string %}selected{% endif %}>{{ s.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label class="pront-label d-block">Status</label>
+      <select name="status" class="form-select form-select-sm pront-input" onchange="this.form.submit()">
+        <option value="">Todos</option>
+        <option value="pendente" {% if status_filter == 'pendente' %}selected{% endif %}>Pendente</option>
+        <option value="em_andamento" {% if status_filter == 'em_andamento' %}selected{% endif %}>Em Andamento</option>
+        <option value="concluido" {% if status_filter == 'concluido' %}selected{% endif %}>Concluído</option>
+        <option value="cancelado" {% if status_filter == 'cancelado' %}selected{% endif %}>Cancelado</option>
+      </select>
+    </div>
+    {% if status_filter or subject_filter %}
+    <a href="{{ url_for('index') }}" class="btn pront-btn-secondary btn-sm">
+      <i class="bi bi-x-circle"></i> Limpar
+    </a>
+    {% endif %}
+    <div class="ms-auto pront-count">
+      <i class="bi bi-file-text"></i> {{ appointments|length }} registro(s)
+    </div>
+  </form>
+</div>
+
+<!-- Tabela prontuário -->
+<div class="pront-table-wrap">
+  <table class="table pront-table">
+    <thead>
+      <tr>
+        <th style="width:110px">Data</th>
+        <th style="width:130px">Assunto</th>
+        <th>Descrição</th>
+        <th style="width:150px">Responsável</th>
+        <th style="width:120px">Status</th>
+        <th style="width:80px" class="text-center">Ações</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% if appointments %}
+      {% for a in appointments %}
+      <tr class="pront-row status-{{ a.status }}" data-id="{{ a.id }}">
+        <td class="pront-date-cell">
+          <div>{{ a.date.strftime('%d/%m/%Y') }}</div>
+          {% if a.time %}<small class="text-muted">{{ a.time.strftime('%H:%M') }}</small>{% endif %}
+          {% if a.recurrence_id %}<i class="bi bi-arrow-repeat text-muted small"></i>{% endif %}
+        </td>
+        <td>
+          {% if a.subject %}
+          <span class="pront-badge" style="background:{{ a.subject.color }}">{{ a.subject.name }}</span>
+          {% else %}
+          <span class="text-muted small">—</span>
+          {% endif %}
+        </td>
+        <td>
+          <div class="pront-title">{{ a.title }}</div>
+          {% if a.notes %}<div class="pront-notes">{{ a.notes }}</div>{% endif %}
+        </td>
+        <td class="text-muted small">{{ a.responsible or '—' }}</td>
+        <td>
+          <select class="form-select form-select-sm status-select pront-status-{{ a.status }}"
+                  onchange="quickStatus({{ a.id }}, this.value)"
+                  data-id="{{ a.id }}">
+            <option value="pendente" {% if a.status=='pendente' %}selected{% endif %}>Pendente</option>
+            <option value="em_andamento" {% if a.status=='em_andamento' %}selected{% endif %}>Em Andamento</option>
+            <option value="concluido" {% if a.status=='concluido' %}selected{% endif %}>Concluído</option>
+            <option value="cancelado" {% if a.status=='cancelado' %}selected{% endif %}>Cancelado</option>
+          </select>
+        </td>
+        <td class="text-center">
+          <button class="btn btn-icon" onclick="editItem({{ a.id }})" title="Editar">
+            <i class="bi bi-pencil"></i>
+          </button>
+          <button class="btn btn-icon text-danger" onclick="deleteItem({{ a.id }}, {{ 1 if a.recurrence_id else 0 }})" title="Excluir">
+            <i class="bi bi-trash"></i>
+          </button>
+        </td>
+      </tr>
+      {% endfor %}
+      {% else %}
+      <tr>
+        <td colspan="6" class="text-center pront-empty">
+          <i class="bi bi-inbox" style="font-size:2rem"></i><br/>
+          Nenhum registro encontrado.<br/>
+          <button class="btn pront-btn-primary mt-2" onclick="openModal()">
+            <i class="bi bi-plus-circle"></i> Criar primeiro item
+          </button>
+        </td>
+      </tr>
+      {% endif %}
+    </tbody>
+  </table>
+</div>
+
+<script>
+// Quick status update from table dropdown
+async function quickStatus(id, status) {
+  const resp = await fetch(`/api/appointments/${id}`, {
+    method: 'PUT',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({status, scope: 'single'})
+  });
+  if (resp.ok) {
+    const row = document.querySelector(`tr[data-id="${id}"]`);
+    row.className = row.className.replace(/status-\w+/, `status-${status}`);
+    const sel = row.querySelector('.status-select');
+    sel.className = sel.className.replace(/pront-status-\w+/, `pront-status-${status}`);
+  }
+}
+</script>
+{% endblock %}

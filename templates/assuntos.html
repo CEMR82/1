@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="pront-section-title"><i class="bi bi-tags"></i> Assuntos / Categorias</div>
+
+<div class="row g-4">
+  <!-- Formulário novo assunto -->
+  <div class="col-md-4">
+    <div class="pront-card">
+      <div class="pront-card-header">Novo Assunto</div>
+      <div class="pront-card-body">
+        <form method="post" action="{{ url_for('create_subject') }}">
+          <div class="mb-3">
+            <label class="pront-label">Nome *</label>
+            <input type="text" name="name" class="form-control pront-input" required placeholder="Ex: PESSOAL"/>
+          </div>
+          <div class="mb-3">
+            <label class="pront-label">Cor</label>
+            <input type="color" name="color" class="form-control form-control-color" value="#2c5f8a"/>
+          </div>
+          <div class="mb-3">
+            <label class="pront-label">Descrição</label>
+            <input type="text" name="description" class="form-control pront-input" placeholder="Opcional"/>
+          </div>
+          <button class="btn pront-btn-primary w-100">
+            <i class="bi bi-plus-circle"></i> Adicionar
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lista de assuntos -->
+  <div class="col-md-8">
+    <div class="pront-card">
+      <div class="pront-card-header">Assuntos Cadastrados ({{ subjects|length }})</div>
+      <div class="pront-card-body p-0">
+        {% if subjects %}
+        <table class="table pront-table mb-0">
+          <thead>
+            <tr>
+              <th style="width:40px"></th>
+              <th>Nome</th>
+              <th>Descrição</th>
+              <th class="text-center" style="width:100px">Ações</th>
+            </tr>
+          </thead>
+          <tbody>
+          {% for s in subjects %}
+          <tr>
+            <td>
+              <span class="pront-color-dot" style="background:{{ s.color }}"></span>
+            </td>
+            <td>
+              <span class="pront-badge" style="background:{{ s.color }}">{{ s.name }}</span>
+            </td>
+            <td class="text-muted small">{{ s.description or '—' }}</td>
+            <td class="text-center">
+              <button class="btn btn-icon" onclick="openEditSubject({{ s.id }}, '{{ s.name }}', '{{ s.color }}', '{{ s.description or '' }}')" title="Editar">
+                <i class="bi bi-pencil"></i>
+              </button>
+              <form method="post" action="{{ url_for('delete_subject', sid=s.id) }}" style="display:inline"
+                    onsubmit="return confirm('Excluir assunto {{ s.name }}?')">
+                <button type="submit" class="btn btn-icon text-danger" title="Excluir">
+                  <i class="bi bi-trash"></i>
+                </button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <div class="pront-empty text-center py-4">
+          <i class="bi bi-tags" style="font-size:2rem"></i><br/>
+          Nenhum assunto cadastrado.
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal editar assunto -->
+<div class="modal fade" id="editSubjectModal" tabindex="-1">
+  <div class="modal-dialog modal-sm">
+    <div class="modal-content pront-modal">
+      <div class="modal-header">
+        <h6 class="modal-title"><i class="bi bi-pencil"></i> Editar Assunto</h6>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <form method="post" id="edit-subject-form">
+        <div class="modal-body">
+          <div class="mb-2">
+            <label class="pront-label">Nome</label>
+            <input type="text" name="name" id="edit-s-name" class="form-control pront-input" required/>
+          </div>
+          <div class="mb-2">
+            <label class="pront-label">Cor</label>
+            <input type="color" name="color" id="edit-s-color" class="form-control form-control-color"/>
+          </div>
+          <div class="mb-2">
+            <label class="pront-label">Descrição</label>
+            <input type="text" name="description" id="edit-s-desc" class="form-control pront-input"/>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn pront-btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button type="submit" class="btn pront-btn-primary">Salvar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+function openEditSubject(id, name, color, desc) {
+  document.getElementById('edit-subject-form').action = `/assuntos/${id}`;
+  document.getElementById('edit-s-name').value = name;
+  document.getElementById('edit-s-color').value = color;
+  document.getElementById('edit-s-desc').value = desc;
+  new bootstrap.Modal(document.getElementById('editSubjectModal')).show();
+}
+</script>
+{% endblock %}
