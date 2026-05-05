@@ -37,6 +37,9 @@
   <a href="{{ url_for('assuntos') }}" class="pront-nav-item {% if request.endpoint == 'assuntos' %}active{% endif %}">
     <i class="bi bi-tags"></i> Assuntos
   </a>
+  <a href="{{ url_for('exportar_word') }}" class="pront-nav-item btn-export" title="Baixar prontuário em Word">
+    <i class="bi bi-file-earmark-word"></i> Exportar .docx
+  </a>
   <button class="pront-nav-item ms-auto btn-novo" onclick="openModal()">
     <i class="bi bi-plus-circle"></i> Novo Item
   </button>

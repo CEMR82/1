@@ -124,6 +124,16 @@ body {
 .btn-novo:hover {
   background: rgba(255,255,255,.25) !important;
 }
+.btn-export {
+  background: rgba(255,255,255,.08) !important;
+  border-radius: 4px !important;
+  border-bottom: 3px solid transparent !important;
+  color: rgba(255,255,255,.75) !important;
+}
+.btn-export:hover {
+  background: rgba(255,255,255,.18) !important;
+  color: #fff !important;
+}
 
 /* ── Layout principal ───────────────────────────────── */
 .pront-main {

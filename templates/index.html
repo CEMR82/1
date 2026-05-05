@@ -28,8 +28,12 @@
       <i class="bi bi-x-circle"></i> Limpar
     </a>
     {% endif %}
-    <div class="ms-auto pront-count">
-      <i class="bi bi-file-text"></i> {{ appointments|length }} registro(s)
+    <div class="ms-auto d-flex align-items-end gap-2">
+      <span class="pront-count"><i class="bi bi-file-text"></i> {{ appointments|length }} registro(s)</span>
+      <a href="{{ url_for('exportar_word', status=status_filter, subject_id=subject_filter) }}"
+         class="btn pront-btn-primary btn-sm" title="Exportar filtro atual como .docx">
+        <i class="bi bi-file-earmark-word"></i> .docx
+      </a>
     </div>
   </form>
 </div>

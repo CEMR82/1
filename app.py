@@ -1,7 +1,9 @@
 import json
 from datetime import date, datetime, timedelta
-from flask import Flask, jsonify, redirect, render_template, request, url_for
+from flask import Flask, jsonify, redirect, render_template, request, send_file, url_for
 from models import Appointment, RecurrenceRule, Subject, db
+from word_export import generate_prontuario_docx
+import io
 
 app = Flask(__name__)
 app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///prontuario.db"
@@ -242,6 +244,30 @@ def delete_appointment(appt_id):
 def get_appointment(appt_id):
     appt = Appointment.query.get_or_404(appt_id)
     return jsonify(appt.to_dict())
+
+
+# ── Exportar Word ──────────────────────────────────────────────────────────────
+
+@app.route("/exportar")
+def exportar_word():
+    status_filter  = request.args.get("status", "")
+    subject_filter = request.args.get("subject_id", "")
+    q = Appointment.query.order_by(Appointment.date, Appointment.time)
+    if status_filter:
+        q = q.filter(Appointment.status == status_filter)
+    if subject_filter:
+        q = q.filter(Appointment.subject_id == int(subject_filter))
+    appointments = q.all()
+    subjects = Subject.query.order_by(Subject.name).all()
+
+    docx_bytes = generate_prontuario_docx(appointments, subjects)
+    filename = f"CEMR-{date.today().strftime('%Y%m%d')}.docx"
+    return send_file(
+        io.BytesIO(docx_bytes),
+        mimetype="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        as_attachment=True,
+        download_name=filename,
+    )
 
 
 # ── Subjects CRUD ──────────────────────────────────────────────────────────────
